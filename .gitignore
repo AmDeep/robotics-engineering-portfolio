@@ -1,0 +1,8 @@
+/build/
+/cmake-build-*/
+*.o
+*.a
+*.so
+*.csv.tmp
+__pycache__/
+.DS_Store
