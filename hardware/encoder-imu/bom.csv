@@ -1,0 +1,13 @@
+Ref,Qty,Functional part,Design assumption,Notes
+J1,1,5 V input connector,2 pin keyed,Input protection required before production
+U1,1,3.3 V regulator,150 mA target,Confirm dropout and thermal behavior
+U2,1,6-axis IMU,3.3 V I/O I2C 400 kHz,Part and footprint TBD from datasheet
+J2,1,Host I2C connector,4 pin 3V3 GND SDA SCL,Keyed connector
+J3-J4,2,Quadrature encoder connector,6 pin each,3V3 GND A B A B
+R1-R2,2,I2C pull-up,4.7 kOhm to 3.3 V,Recalculate for total bus capacitance
+R3-R6,4,Encoder series resistors,1 kOhm,Input edge conditioning
+R7-R10,4,Encoder pull-ups,10 kOhm to 3.3 V,Populate only for open-collector encoders
+C1-C4,4,Supply decoupling,100 nF,Place near each IC/power pin
+C5,1,Bulk capacitor,10 uF,Confirm regulator stability requirements
+D1-D3,3,Low-capacitance ESD protection,3.3 V signal interface,Select exact part after connector review
+H1-H4,4,Mounting holes,2.2 mm drill,40 mm x 30 mm board outline

@@ -51,3 +51,38 @@ endif()
 
 enable_testing()
 add_test(NAME portfolio_tests COMMAND portfolio_tests)
+
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(
+    NAME simulation_tests
+    COMMAND ${Python3_EXECUTABLE} -m unittest discover -s sim/tests -t .
+  )
+  set_tests_properties(simulation_tests PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+  add_test(
+    NAME complete_software_in_loop_lab
+    COMMAND ${Python3_EXECUTABLE} sim/run_full_lab.py
+            --output "${CMAKE_BINARY_DIR}/sim-results"
+  )
+  set_tests_properties(complete_software_in_loop_lab PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+  add_test(
+    NAME embedded_safety_subset
+    COMMAND ${Python3_EXECUTABLE} scripts/check_embedded_subset.py
+  )
+  set_tests_properties(embedded_safety_subset PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+  add_test(
+    NAME vendor_api_mocks
+    COMMAND sh scripts/run_target_mocks.sh
+  )
+  set_tests_properties(vendor_api_mocks PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+  add_test(
+    NAME pcb_concept_budget
+    COMMAND ${Python3_EXECUTABLE} scripts/check_pcb_concept.py
+  )
+  set_tests_properties(pcb_concept_budget PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+endif()

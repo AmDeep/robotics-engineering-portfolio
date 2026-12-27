@@ -1,0 +1,103 @@
+{
+  "artifacts": {
+    "logic_analyzer_vcd": "pwm_uart.vcd",
+    "robot_path_csv": "robot_path.csv",
+    "samples_in_path": 501,
+    "simulated_rootfs_archive_bytes": 306,
+    "simulated_rootfs_entries": [
+      "bin/robot-agent",
+      "etc/portfolio-build.json"
+    ]
+  },
+  "embedded": {
+    "adc_code_1v65": 2048,
+    "armv7m_virtual_add_result": 42,
+    "ble_notification_chunks": [
+      45,
+      45,
+      10
+    ],
+    "bootloader_active_version": 2,
+    "bootloader_health_failure_rolled_back": true,
+    "bootloader_valid_image_activated": true,
+    "build_recipes_validated": 2,
+    "can_arbitration_winner": "0x100",
+    "dma_payload": "ROBOTICS",
+    "eeprom_latest_record": "calibration-v2",
+    "filesystem_config": "mode=safe",
+    "flash_erase_count": 1,
+    "flash_wait_cycles": 3,
+    "gpio_led": 1,
+    "jtag_state_after_reset_and_scan": "Capture-DR",
+    "kernel_module_unload_order": [
+      "sysfs",
+      "char-device"
+    ],
+    "linux_gpio_readback": "1",
+    "modeled_interrupt_latency_us": 0.261905,
+    "modeled_timer_irq_entry_cycles": 12,
+    "motor_current_a": 1.798087,
+    "motor_speed_rad_s": 30.212184,
+    "mutex_inherited_priority": 7,
+    "network_sequence_delivered": [
+      0,
+      true
+    ],
+    "power_average_current_ma": 6.075,
+    "profiles": {
+      "atmega328p": "AVR 8-bit",
+      "esp32s3": "Xtensa LX7",
+      "stm32f4": "ARM Cortex-M4"
+    },
+    "pwm_high_cycles_of_500": 300,
+    "pwm_hz": 20000.0,
+    "rtos_first_dispatches": [
+      "sensor",
+      "sensor",
+      "sensor",
+      "sensor"
+    ],
+    "sd_sector_roundtrip": true,
+    "simulated_rootfs_paths": [
+      "bin/robot-agent",
+      "etc/portfolio-build.json"
+    ],
+    "swd_request_parity_valid": true,
+    "thermistor_temperature_c": 24.989,
+    "tmp102_register": "0x1900",
+    "uart_bytes_accepted": 3,
+    "watchdog_reset_injected": true,
+    "wifi_delivery_after_retries": true
+  },
+  "notice": "All values are deterministic software simulations, not board measurements.",
+  "robotics": {
+    "astar_waypoints": 16,
+    "camera_blob_centroid_px": [
+      19.0,
+      12.0
+    ],
+    "camera_blob_pixels": 13,
+    "domain_randomization_trials": 50,
+    "domain_randomization_x_range_m": 0.113409,
+    "frame_transform_xy_m": [
+      1.0,
+      1.0
+    ],
+    "gazebo_like_final_pose": {
+      "x_m": 0.3848,
+      "y_m": 0.0,
+      "yaw_rad": 0.0
+    },
+    "gazebo_like_fixed_step_s": 0.002,
+    "imu_seeded_sample": [
+      0.197552,
+      0.053776
+    ],
+    "lidar_valid_ranges": 8,
+    "occupancy_cells_observed": 8,
+    "ros_like_reliable_scan_delivered": true,
+    "safety_nominal_sample_passed": true,
+    "safety_overcurrent_latched": true,
+    "wheel_imu_fused_yaw_rad": 0.198004
+  }
+}

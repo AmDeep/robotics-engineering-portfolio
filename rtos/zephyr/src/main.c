@@ -6,6 +6,7 @@
 #include <zephyr/sys/atomic.h>
 
 #include <errno.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 struct telemetry_sample {

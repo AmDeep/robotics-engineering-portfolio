@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" role="img" aria-labelledby="title desc">
+  <title id="title">Encoder and IMU carrier board concept</title>
+  <desc id="desc">A 40 by 30 millimeter two-layer sensor carrier concept with 5 volt input, regulator, IMU, host I2C connector, two encoder connectors, ESD and mounting holes.</desc>
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#d8e1e8" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0 0L8 3L0 6" fill="none" stroke="#266a75" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="700" fill="#f5f8fa"/>
+  <text x="50" y="54" font-family="Arial,sans-serif" font-size="28" font-weight="700" fill="#123044">Encoder + IMU carrier / placement concept</text>
+  <text x="50" y="83" font-family="Arial,sans-serif" font-size="15" fill="#466273">Illustrative SVG, not a KiCad DRC-checked fabrication file • 40 × 30 mm • low-voltage sensing only</text>
+  <rect x="122" y="143" width="650" height="488" rx="22" fill="#173e3b" stroke="#102d2d" stroke-width="8"/>
+  <rect x="146" y="167" width="602" height="440" fill="url(#grid)" opacity=".32"/>
+  <g fill="#d3dce2" stroke="#78909c" stroke-width="3">
+    <circle cx="164" cy="185" r="14"/><circle cx="730" cy="185" r="14"/>
+    <circle cx="164" cy="589" r="14"/><circle cx="730" cy="589" r="14"/>
+  </g>
+  <g font-family="Arial,sans-serif" text-anchor="middle">
+    <rect x="180" y="232" width="104" height="77" rx="9" fill="#e3a446" stroke="#784d11" stroke-width="3"/>
+    <text x="232" y="265" font-size="18" font-weight="700" fill="#36240b">J1</text><text x="232" y="288" font-size="13" fill="#36240b">5 V input</text>
+    <rect x="340" y="232" width="112" height="77" rx="9" fill="#83c5be" stroke="#1c5d59" stroke-width="3"/>
+    <text x="396" y="265" font-size="18" font-weight="700" fill="#103f3d">U1</text><text x="396" y="288" font-size="13" fill="#103f3d">3V3 / 150 mA</text>
+    <rect x="500" y="321" width="132" height="110" rx="10" fill="#d9e9f4" stroke="#32708e" stroke-width="3"/>
+    <text x="566" y="366" font-size="20" font-weight="700" fill="#173e54">U2</text><text x="566" y="392" font-size="14" fill="#173e54">6-axis IMU</text><text x="566" y="414" font-size="12" fill="#173e54">I2C / SPI option</text>
+    <rect x="640" y="214" width="84" height="78" rx="8" fill="#ecce88" stroke="#806027" stroke-width="3"/>
+    <text x="682" y="246" font-size="17" font-weight="700" fill="#44330d">J2</text><text x="682" y="270" font-size="12" fill="#44330d">Host I2C</text>
+    <rect x="189" y="448" width="107" height="90" rx="8" fill="#ecce88" stroke="#806027" stroke-width="3"/>
+    <text x="242" y="484" font-size="17" font-weight="700" fill="#44330d">J3</text><text x="242" y="508" font-size="12" fill="#44330d">Left encoder</text>
+    <rect x="640" y="448" width="84" height="90" rx="8" fill="#ecce88" stroke="#806027" stroke-width="3"/>
+    <text x="682" y="484" font-size="17" font-weight="700" fill="#44330d">J4</text><text x="682" y="508" font-size="12" fill="#44330d">Right encoder</text>
+    <rect x="346" y="462" width="115" height="50" rx="7" fill="#f0a09a" stroke="#90423a" stroke-width="2"/>
+    <text x="403" y="493" font-size="14" font-weight="700" fill="#54211d">D1–D3 ESD</text>
+  </g>
+  <g fill="none" stroke="#73d1b2" stroke-width="5" stroke-linecap="round">
+    <path d="M284 270H340"/><path d="M452 270H535V321"/><path d="M632 355H682V292"/>
+    <path d="M296 485H346"/><path d="M461 487H590V485H640"/>
+  </g>
+  <g fill="none" stroke="#e7bf63" stroke-width="3" stroke-dasharray="8 6">
+    <path d="M296 508H329V540H640V508"/>
+  </g>
+  <g font-family="Arial,sans-serif" fill="#dff5eb" font-size="12">
+    <text x="300" y="250">VIN</text><text x="469" y="255">3V3 rail</text>
+    <text x="602" y="344">SDA/SCL</text><text x="367" y="530">encoder logic traces</text>
+  </g>
+  <g font-family="Arial,sans-serif" fill="#173e54">
+    <text x="800" y="180" font-size="16" font-weight="700">Design constraints</text>
+    <text x="800" y="211" font-size="14">• No motor current path</text>
+    <text x="800" y="240" font-size="14">• 3.3 V sensor logic only</text>
+    <text x="800" y="269" font-size="14">• Separate encoder inputs</text>
+    <text x="800" y="298" font-size="14">• ESD at external connectors</text>
+    <text x="800" y="327" font-size="14">• Decouple U1 and U2 locally</text>
+    <text x="800" y="356" font-size="14">• Verify pull-ups vs bus C</text>
+    <text x="800" y="385" font-size="14">• Validate exact footprints</text>
+    <text x="800" y="414" font-size="14">  before fabrication</text>
+  </g>
+  <path d="M780 458H960" stroke="#266a75" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="800" y="489" font-family="Arial,sans-serif" font-size="13" fill="#35576a">Signal quality → physical DRC</text>
+  <text x="800" y="514" font-family="Arial,sans-serif" font-size="13" fill="#35576a">and datasheet validation required</text>
+  <rect x="48" y="654" width="904" height="1" fill="#c4d3db"/>
+  <text x="50" y="680" font-family="Arial,sans-serif" font-size="12" fill="#557080">Netlist and BOM are in this directory. Board outline shown at illustrative scale.</text>
+</svg>

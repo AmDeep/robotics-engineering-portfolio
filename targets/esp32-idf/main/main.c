@@ -18,7 +18,11 @@ void app_main(void) {
       .intr_type = GPIO_INTR_DISABLE,
   };
   ESP_ERROR_CHECK(gpio_config(&config));
+#ifdef PORTFOLIO_HOST_TEST
+  for (unsigned cycle = 0; cycle < 2U; ++cycle) {
+#else
   for (;;) {
+#endif
     ESP_ERROR_CHECK(gpio_set_level(STATUS_LED_GPIO, 1));
     vTaskDelay(pdMS_TO_TICKS(500));
     ESP_ERROR_CHECK(gpio_set_level(STATUS_LED_GPIO, 0));

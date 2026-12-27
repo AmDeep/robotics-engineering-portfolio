@@ -4,21 +4,23 @@ This is the implementation and execution record for the attached learning
 checklists. A tested model is not the same as a device test. Status labels:
 
 - **Host-tested**: compiled and exercised by a local unit test or script.
+- **Simulated**: executable software-in-loop or protocol model with stated
+  assumptions; not a hardware measurement.
 - **Cross-compiled**: generated an object for a non-host architecture; not run.
-- **Source-only**: example is present but required SDK, target, or runtime was
-  unavailable.
+- **Mocked / source example**: vendor API was exercised against host mocks, or
+  a native-tool configuration is supplied without claiming official SDK use.
 - **Not run / not implemented**: no claim of completion.
 
 ## Programming fundamentals
 
 | Checklist point | Current implementation and evidence |
 | --- | --- |
-| C and modern C++ | C11 drivers and C++20 robotics/firmware models; host build and tests passed. |
-| Pointers, memory management, bitwise operations | Callback-based C HAL, bounded queue, `std::span`, flash-slot bounds, register masks; host-tested. No unbounded MCU heap benchmark. |
-| Data structures and algorithms | SPSC ring, bounded queue, A*, Q-learning table, EEPROM journal; host-tested. |
-| MISRA C/C++ | `-Wall -Wextra -Wpedantic` and Clang static analyzer run. **No formal MISRA rule set or compliance claim.** |
-| Debugging and profiling | Host FK microbenchmark and static analyzer run. GDB/OpenOCD hardware debugging not run. |
-| Git and build systems | Local CMake/Make builds passed; the workflow runs CMake, unit, sanitizer, static-analysis, cross-assembly, HDL, and signing checks. |
+| C and modern C++ | C11 drivers and C++20 robotics/firmware models build/test; Python 3 virtual-target and scenario code also runs. |
+| Pointers, memory management and bitwise operations | Callback HAL, bounded queue, `std::span`, flash bounds, register masks, alignment and bounds fault injection; tests pass. |
+| Data structures and algorithms | SPSC ring, queues, wait-for graph, A*, Q-learning, EEPROM journal, ROS-like topic queues; host-tested. |
+| MISRA C/C++ | Warnings, Clang analyzer and a checked unsafe-API subset run. **No complete MISRA checker or compliance claim.** |
+| Debugging and profiling | GDB host breakpoint/arguments/backtrace smoke, Clang analyzer, line/branch coverage and host FK benchmark run. No on-target probe debug. |
+| Git and build systems | CMake/CTest and Make, sanitizer, coverage, mock APIs, CI, cross-assembly and HDL checks configured and exercised. |
 
 ## Electronics and computer architecture
 
@@ -27,91 +29,92 @@ checklists. A tested model is not the same as a device test. Status labels:
 | Digital electronics and logic design | AND/OR/XOR/NAND truth checks, bit masks and PWM RTL testbench; host/HDL tested. |
 | Analog electronics fundamentals | Voltage-divider, RC cutoff, thermistor beta equation; numeric tests run. No circuit was measured. |
 | Binary arithmetic and number systems | Fixed-width binary formatter, parity, register-field update; host-tested. |
-| CPU architecture and instruction sets | Minimal ARMv7-M and RV32I add routines; cross-assembled, not executed. |
-| Registers, memory maps and memory hierarchy | GPIO register model and flash/EEPROM simulations; no MCU address map or cache-coherency test. |
-| ARM Cortex-M architecture | Cortex-M3 Thumb assembly object generated; no target/emulator run. |
-| RISC-V fundamentals | RV32I assembly object generated; no target/emulator run. |
-| Interrupts, exceptions and DMA | ISR-style UART ring and bounded DMA state model; host-tested. No real interrupt, exception vector, or DMA controller was used. |
+| CPU architecture and instruction sets | ARMv7-M, RV32I, and AArch64 assembly objects cross-assembled; virtual CPU tests check width, wrap, x0, and memory-fault semantics. No machine-code execution. |
+| Registers, memory maps and memory hierarchy | MMIO masks, address alignment, overlapping maps, SRAM/flash regions, wait states and fault paths simulated. No cache-coherency hardware test. |
+| ARM Cortex-M architecture | Cortex-M3 Thumb object cross-assembled; ARMv7-M virtual register/interrupt/memory model exercised. No MCU or QEMU run. |
+| RISC-V fundamentals | RV32I object cross-assembled; 32-bit wrap and hardwired x0 modeled/tested. No RISC-V emulator run. |
+| Interrupts, exceptions and DMA | ISR-style UART, virtual IRQ entry cycles, invalid memory exception count, DMA size/buffer checks; host-tested. No real vector or controller. |
 
 ## Microcontrollers and peripherals
 
 | Checklist point | Current implementation and evidence |
 | --- | --- |
-| STM32, ESP32 and AVR architectures | HAL, ESP-IDF and ATmega328P examples are present; SDKs/toolchains/boards were unavailable, so those samples were not built or flashed. |
-| GPIO configuration | Register model host-tested; Linux GPIO v2 input adapter fallback compiled. GPIO v2 headers were unavailable, so the ioctl branch was not built; no physical GPIO access. |
-| Timers and counters | 72 MHz / PSC 71 / ARR 49 model and SystemVerilog counter tested. |
-| ADC and DAC | Thermistor ADC conversion and 12-bit DAC scaling host-tested. No ADC/DAC peripheral was sampled. |
-| PWM and motor control | Duty math and H-bridge direction command host-tested; RTL test verifies 0%, 60%, 100%, and clamping. No motor or driver board was connected. |
-| UART, SPI and I²C | UART divisor/ring/CRC and TMP102 I²C callback tested; SD block callback models sector writes. No physical bus transaction or SPI card initialization. |
-| CAN and USB fundamentals | Classic CAN frame bounds and USB setup-packet parsing host-tested; no bus controller or USB device was connected. |
-| Sensor and actuator interfacing | TMP102/thermistor fixtures and motor command model tested; no sensor/actuator hardware run. |
+| STM32, ESP32 and AVR architectures | Reference profiles and AVR/STM32 HAL/ESP-IDF host mocks run; target C examples syntax-checked. No official vendor SDK build or board flash. |
+| GPIO configuration | Register model and Linux GPIO error boundary host-tested; AVR register and STM32/ESP GPIO mock behavior run. No physical GPIO. |
+| Timers and counters | 72 MHz / PSC 71 / ARR 49, software timer edges and 20 kHz PWM RTL simulated. |
+| ADC and DAC | 10/12-bit ADC quantization/saturation, DAC scaling and thermistor conversion tested; reference result gives code 2048 and 24.989 °C. |
+| PWM and motor control | H-bridge, 60% waveform and DC motor differential equation simulated; mock driver source tested. No actual motor/driver. |
+| UART, SPI and I²C | Baud mismatch/ring, SPI mode/card init, TMP102 I²C and 512-byte sector logger simulations run. No electrical bus capture or real SD card. |
+| CAN and USB fundamentals | CAN ID arbitration/duration and USB setup parsing tested. No controller or physical device. |
+| Sensor and actuator interfacing | Seeded IMU, synthetic camera/LiDAR, TMP102, encoder/motor plant and safety fault scenarios run. No real sensor/actuator. |
 
 ## Firmware engineering
 
 | Checklist point | Current implementation and evidence |
 | --- | --- |
-| Bare-metal programming and hardware abstraction | Portable C driver APIs and callback seams host-tested; target ports are source-only. |
-| Device drivers | Linux GPIO v2 user-space adapter source is present, but only its no-header fallback compiled; read-only misc kernel module source is present but not built. |
-| Interrupt service routines | UART ISR-producer model tested sequentially; no MCU ISR timing or concurrency proof. |
-| State machines and event-driven systems | Latched sensor safety supervisor, DMA state machine, and update transaction host-tested. |
-| Bootloaders and firmware updates | Dual-slot version/CRC/signature-callback transaction and rollback model host-tested. Ed25519 covers version, payload length, and image; OpenSSL rejected image and version tampering. No physical bootloader. |
-| Flash and EEPROM management | 1→0 flash programming/erase model and checksummed rotating EEPROM journal host-tested. |
-| Low-power firmware design | Wake-aware active/light/deep-sleep policy host-tested; no current or energy measurements. |
+| Bare-metal programming and hardware abstraction | Portable C APIs, vendor mock seams and source ports exercised in host tests; no physical HAL registers. |
+| Device drivers | GPIO character-device interface simulated; optional real Linux GPIO v2 adapter tested at absent-device/error boundary. Kernel-module source still not loaded. |
+| Interrupt service routines | UART producer ring, event callbacks and timer IRQ timing model tested; no actual interrupt preemption. |
+| State machines and event-driven systems | Safety supervisor, DMA, boot transaction, watchdog and module lifecycle tested, including failure cleanup. |
+| Bootloaders and firmware updates | A/B boot model tests signature, monotonic version, CRC, health-check rollback; OpenSSL Ed25519 rejects image/version tampering. Not a physical bootloader. |
+| Flash and EEPROM management | 1→0 program/erase, wear count, rotating journal, checksum corruption and recovery tested. |
+| Low-power firmware design | Active/light/deep sleep energy calculation and wake/source policy tested with assumed currents; no current probe measurement. |
 
 ## Real-time systems
 
 | Checklist point | Current implementation and evidence |
 | --- | --- |
-| RTOS fundamentals | Host queue/scheduler/semaphore examples tested; no RTOS kernel was run. |
-| FreeRTOS and Zephyr | Integration source examples present; SDKs unavailable, not compiled. |
-| Task scheduling and context switching | Deterministic fixed-priority ready-task selection tested. Actual kernel context switches not measured. |
-| Semaphores, mutexes and queues | Counting semaphore, mutex/condition-variable bounded queue, producer-consumer test passed. |
-| Race conditions and deadlocks | Concurrent queue test passed; no systematic race detector, lock-order checker, or deadlock stress campaign. |
-| Interrupt latency and timing constraints | Not measured on hardware. The host microbenchmark is not an interrupt-latency result. |
-| Real-time scheduling and priority inversion | Priority selection modeled; priority inheritance and worst-case response-time analysis not implemented. |
+| RTOS fundamentals | Deterministic scheduler, bounded queue, semaphores, mutex and interrupt timing model run. No actual RTOS kernel. |
+| FreeRTOS and Zephyr | Integration sources compile against host mock API headers; behavior represented by the RTOS model. Official SDKs not used. |
+| Task scheduling and context switching | Fixed-priority, FIFO tie-break and configurable context-switch cost tested. No kernel context switch measurement. |
+| Semaphores, mutexes and queues | Counting semaphore, priority-inheritance mutex, bounded queues and C++ threaded producer/consumer test pass. |
+| Race conditions and deadlocks | Threaded queue test, wait-for-cycle detector and deadlock/no-runnable task cases exercised. No formal model checker. |
+| Interrupt latency and timing constraints | Entry/masking/priority cycle assumptions compute 0.261905 μs at 168 MHz; not a hardware latency measurement. |
+| Real-time scheduling and priority inversion | Inheritance model promotes a low-priority lock owner to waiting task priority; no WCET/response-time certification. |
 
 ## Embedded Linux
 
 | Checklist point | Current implementation and evidence |
 | --- | --- |
-| Linux fundamentals | GPIO character-device v2 adapter and misc-module example present. |
-| Kernel architecture | Module source is illustrative; not loaded into a kernel. |
-| Device drivers and kernel modules | Read-only misc device source present; target kernel headers unavailable, not compiled or loaded. |
-| Bootloaders and cross-compilation | AArch64 and bare-metal CMake toolchain files present; cross compilers/sysroots unavailable. ARM/RISC-V assembly only was cross-assembled with Clang. |
-| Buildroot and Yocto | Not built; neither environment is installed. |
-| Filesystems and networking | Host CSV and temporary key files use the host filesystem; sector record codec tested. No FAT/littlefs, network stack, or SD filesystem integration. |
+| Linux fundamentals | GPIO device ABI, access permissions, module init/exit resource handling, file persistence and loopback transport simulated. |
+| Kernel architecture | Character-device and module lifecycle boundary models exercised; no actual kernel boot/load. |
+| Device drivers and kernel modules | Read-only misc-module source retained; modeled GPIO device tested; actual module still not built/loaded. |
+| Bootloaders and cross-compilation | AArch64, ARMv7-M and RV32I assembly cross-assembled. Buildroot/Yocto metadata and rootfs tar packaging simulated, not a native kernel toolchain build. |
+| Buildroot and Yocto | Both recipe metadata validated; a tiny simulated rootfs archive is generated. Official build systems not invoked. |
+| Filesystems and networking | SD sectors, confined log files, atomic rename/power-loss recovery, and lossy reliable loopback retries tested; no FAT/littlefs or real TCP stack. |
 
 ## Testing and debugging
 
 | Checklist point | Current implementation and evidence |
 | --- | --- |
-| JTAG and SWD | Not run; no probe or target board. |
-| GDB and OpenOCD | Not installed; not run. |
-| Logic analyzers and oscilloscopes | No physical captures; acceptance measurements are documented. |
-| Unit and integration testing | 12 host test suites / 422 assertions, deterministic CSV analysis, OpenSSL signature script, and HDL simulation passed. |
-| Hardware-in-the-loop testing | Not run; no hardware attached. |
-| Static analysis and code coverage | Clang static analyzer run; coverage instrumentation/report not generated. |
-| Power and performance profiling | Host FK throughput measured; no embedded timing, current, or energy profiling. |
+| JTAG and SWD | JTAG TAP transitions and SWD request parity simulated; no physical probe or electrical signal. |
+| GDB and OpenOCD | GDB host breakpoint, argument, stack, and full-test smoke run; OpenOCD target session not available. |
+| Logic analyzers and oscilloscopes | PWM/UART VCD and CSV traces generated and validated; no physical capture. |
+| Unit and integration testing | 13 C++ suites / 425 assertions, 40 Python tests, target mocks, CMake/Make, cryptographic, HDL and simulation checks pass. |
+| Hardware-in-the-loop testing | Software-in-loop scenarios execute plant/sensors/driver mocks at boundaries; no physical HIL. |
+| Static analysis and code coverage | Clang analyzer, unsafe-API subset, and gcov/llvm-cov line/branch reports run. Coverage is host source only. |
+| Power and performance profiling | Assumed load energy budget plus measured host FK benchmark; no embedded clock/current/energy instrument. |
 
 ## Advanced topics and tools
 
 | Checklist point | Current implementation and evidence |
 | --- | --- |
-| FPGA and HDL fundamentals | Parameterized PWM counter and testbench; Icarus simulation passed 0%, 60%, 100%, and over-range clamp checks. No FPGA synthesis/board run. |
-| PCB design and hardware prototyping | Companion robotics encoder/IMU PCB files are linked from the README; no board fabrication or bring-up performed here. |
-| Embedded security and secure boot | OpenSSL Ed25519 signature covers version/length/image and rejects image or version tampering; dual-slot update model uses a verifier callback. No key provisioning or secure element. |
-| Wireless protocols, IoT, BLE and Wi-Fi | Not implemented or run; no radio hardware. |
-| Automotive embedded systems and functional safety | Safety state machine is educational only; no automotive standard assessment or certification. |
-| Hardware-software co-design | Firmware/HAL/RTL examples share timing values; no integrated board-level co-design or physical validation. |
-| STM32CubeIDE, PlatformIO, ESP-IDF, KiCad, FreeRTOS, Zephyr | Source examples or existing companion PCB are provided; platform-specific tools were unavailable except the host HDL simulator. |
-| QEMU, Renode, MATLAB and Simulink | Not installed or run. |
+| FPGA and HDL fundamentals | PWM RTL simulation checks 0%, 60%, 100%, and clamped over-range duty; no FPGA synthesis/board. |
+| PCB design and hardware prototyping | Encoder/IMU carrier concept, netlist, BOM, SVG and structural budget check provided; no KiCad ERC/DRC, fab, or bring-up. |
+| Embedded security and secure boot | Ed25519 version/length/image authentication and A/B rollback simulated. No key provisioning, secure element or fuse configuration. |
+| Wireless protocols, IoT, BLE and Wi-Fi | Legacy BLE advertisement/MTU fragmentation and deterministic Wi-Fi loss/retry model tested; no radio or RF behavior. |
+| Automotive embedded systems and functional safety | Fault-response matrix for E-stop, stale data, current, temperature and watchdog is executable; no automotive standard or certification. |
+| Hardware-software co-design | PWM, motor plant, sensor model, control interface, timing trace and board budget are linked in one assumed scenario; no board validated. |
+| STM32CubeIDE, PlatformIO, ESP-IDF, KiCad, FreeRTOS, Zephyr | HAL/ESP-IDF/AVR mocks and PlatformIO-native source run; FreeRTOS/Zephyr API syntax mock passes. KiCad/official SDKs not run. |
+| QEMU, Renode, MATLAB and Simulink | Internal CPU/peripheral model and MATLAB reference source provided; native emulators and MATLAB/Simulink not run. |
 
 ## Direct answer
 
-No: the previous published revision did **not** apply and run every point. It
-tested host models for core robotics and several embedded labs, while many
-hardware- and vendor-specific points were only documented or absent. This
-revision adds executable host models, two cross-architecture assembly builds,
-an HDL simulation, cryptographic signature verification, and a full status
-audit. The hardware, RTOS SDK, kernel-module, QEMU/Renode, and several vendor
-tool runs remain explicitly unverified.
+The earlier revision did not apply or run every point. This revision provides
+an executable simulation, test, mock, source example, or configuration for each
+learning area where a software substitute is useful, and the CI runs those
+portable checks. Physical hardware, electrical measurements, official
+vendor-SDK builds, real ROS/Gazebo/Isaac execution, kernel-module loading,
+QEMU/Renode, MATLAB/Simulink, and KiCad ERC/DRC remain unverified. The models
+are educational approximations and must not be described as device validation
+or functional-safety certification.

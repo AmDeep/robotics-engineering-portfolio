@@ -5,11 +5,10 @@ systems. The repository includes tested kinematics, control, estimation,
 planning, perception, and seven firmware-oriented labs. The default build is
 dependency-light and runs on a development computer.
 
-**Test scope:** host simulations and unit tests. No physical robot, MCU, motor,
-sensor, SD card, ROS 2 installation, Gazebo installation, or Isaac Sim
-installation was connected for these results. The included numbers are
-reproducible simulation or register-fixture outputs, not hardware measurements.
-The per-topic run status is recorded in
+**Test scope:** host simulations, mock vendor APIs, source checks, and cross
+assembly. No physical robot, MCU, motor, sensor, SD card, ROS 2, Gazebo, or Isaac
+Sim installation was connected. Results are simulation values, not hardware
+measurements. Native-tool and hardware boundaries are recorded in
 [the full checklist audit](docs/full-checklist-audit.md).
 
 ## Run it
@@ -17,6 +16,7 @@ The per-topic run status is recorded in
 ```sh
 make test
 make demo
+make sim-lab
 python3 scripts/analyze_fusion.py data/fusion_trace.csv --assert
 ```
 
@@ -35,16 +35,21 @@ ctest --test-dir build --output-on-failure
 Additional locally exercised checks:
 
 ```sh
-make arch-check          # ARMv7-M and RV32I assembly cross-assembly with Clang
+make arch-check          # ARMv7-M, RV32I, and AArch64 assembly with Clang
 make hdl-test            # Icarus Verilog simulation
 make secure-boot-test    # Ed25519 signing and tamper rejection with OpenSSL
 make static-analysis     # Clang static analyzer
 make sanitize            # AddressSanitizer and UndefinedBehaviorSanitizer
+make target-mocks        # AVR / STM32 / ESP-IDF mocks; FreeRTOS / Zephyr syntax
+make pcb-check           # board concept, signal, and load-budget check
+make debug-smoke GDB=gdb # host debugger breakpoint, arguments, stack, test run
+make coverage GCOV=gcov  # C/C++ line and branch report
 ```
 
-The optional checks require OpenSSL, Clang, and Icarus Verilog (`iverilog`/`vvp`).
-They run in the repository workflow. Vendor SDK and hardware examples are
-separate and have their own status in the audit.
+The optional checks require OpenSSL, Clang, Icarus Verilog (`iverilog`/`vvp`),
+GDB, and a compiler-matched coverage tool. The CI workflow runs the portable
+checks, mocks, debugger smoke, coverage, and sanitizers. Vendor SDKs are not
+required by the default build.
 
 ## Results from the included simulation
 
@@ -62,13 +67,13 @@ separate and have their own status in the audit.
 | 12-bit DAC model | 1.65 V reference input 3.3 V | Code 2048 / 4095 |
 | Ed25519 firmware check | Ephemeral key; signature covers version, length, and image | Valid signature accepted; altered image and version rejected |
 | PWM RTL simulation | 50-cycle period, 0%, 60%, 100%, 120% commands | 0, 30, 50, 50 high cycles |
-| Architecture build | ARMv7-M Thumb and RV32I add routines | Both target object files generated; not run on a CPU/emulator |
+| Architecture build | ARMv7-M Thumb, RV32I, and AArch64 add routines | Three target objects generated; virtual CPU tests separately check register-width semantics |
 
 The exact floating-point arm, dynamics, odometry, planning, and control outputs
 are printed by `make demo`. The sensor-fusion metric is calculated from the
 checked-in CSV by `make analyze`; the deterministic generator and analysis
 script make the reported value reproducible. The latest host run passed all
-12 test suites and 422 assertions. On the 101-sample trace, wheel-position RMSE
+13 C++ suites / 425 assertions and 40 Python simulation tests. On the 101-sample trace, wheel-position RMSE
 was 0.01335357 m and fused-position RMSE was 0.00389875 m, a 70.80% reduction
 for this seeded simulation.
 
@@ -104,9 +109,9 @@ barriers and atomicity to the target MCU and DMA/SMP architecture.
 - Differential-drive encoder odometry, grid A* path planning, range-scan
   filtering, 2D occupancy-grid ray updates, RGB thresholding, and a seeded
   tabular Q-learning line-maze example.
-- Optional ROS 2 sensor publisher, URDF model, Gazebo starter assets, and an
-  Isaac Sim scene script are kept outside the host build; their runtime
-  dependencies are not part of the verified test run.
+- Optional ROS 2 sensor publisher, URDF, Gazebo starter assets, and Isaac Sim
+  scene script remain available. Standard-library tests validate the XML and an
+  in-process ROS-like graph; actual ROS/Gazebo/Isaac runtimes remain optional.
 - Digital/analog circuit calculations, classic CAN and USB setup packet
   parsers, DMA transfer state, dual-slot update/rollback, simulated flash and
   EEPROM wear leveling, a latched safety supervisor, and a wake-aware low-power
@@ -118,6 +123,61 @@ barriers and atomicity to the target MCU and DMA/SMP architecture.
 - Run `build/portfolio_demo data/fusion_trace.csv --benchmark` after building
   to measure host FK throughput. This number is not an MCU timing or power
   result.
+
+## Virtual target, RTOS, and system simulations
+
+`make sim-lab` runs a software-in-loop scenario with explicit board and sensor
+assumptions. It writes JSON, robot-path CSV, and PWM/UART VCD under
+`build/sim-results/`; it creates and inspects a tiny root-filesystem archive in a
+temporary directory. A deterministic
+[reference result](results/reference/full_lab_results.json) is checked in.
+See [the run report](docs/simulated-results.md) for assumptions, outcomes,
+tests, and coverage.
+
+| Scenario | Result |
+| --- | --- |
+| STM32F4-style timer/PWM | 20 kHz; 300 high samples in 500 (60%) |
+| Motor differential equation | 30.212 rad/s and 1.798 A after 1 s at 35% command |
+| Thermistor divider | ADC code 2048/4095; calculated 24.989 °C |
+| CAN arbitration | Stop frame ID `0x100` wins over `0x220` |
+| A/B firmware update | Health-check failure rolls back; simulated v2 activates after a valid update |
+| RTOS scheduling | Sensor task precedes logger; mutex owner inherits priority 7 |
+| Modeled interrupt response | 44 cycles = 0.261905 μs at 168 MHz under stated assumptions |
+| ROS-like scan graph | Reliable scan delivered; best-effort queue overflow tested separately |
+| Camera/LiDAR/IMU/map | Centroid `(19,12)` px; 8 occupied cells; deterministic IMU fixture |
+| A* and domain randomization | 16 waypoints; 50 trials span 0.113409 m in final x |
+
+The virtual-board suite models register maps, ARM/RISC-V register semantics,
+memory wait states, GPIO, timers, ADC/DAC, I²C, UART, SPI storage, CAN, USB,
+DMA, flash/EEPROM, firmware rollback, low-power budgets, watchdogs, and faults.
+Its STM32F4, ESP32-S3, and ATmega328P profiles are assumptions, not MCU emulators.
+
+`make target-mocks` runs AVR register, STM32 HAL, ESP-IDF blink, and PlatformIO
+native fixtures using host mocks; it also syntax-checks FreeRTOS and Zephyr
+sources against mock APIs. These catch integration mistakes but are not official
+vendor-SDK builds.
+
+The RTOS model tests fixed-priority dispatch, queues, semaphores, mutex priority
+inheritance, wait-for cycles, and assumed interrupt latency. The Linux model
+tests a character-device contract, module cleanup, filesystem recovery,
+loopback retries, Buildroot/Yocto metadata, and a tiny reproducible tar rootfs.
+It does not boot a kernel or native Buildroot/Yocto image.
+
+## Debugging, coverage, board design, and examples
+
+- `make debug-smoke GDB=gdb` breaks in host kinematics, prints arguments and a
+  stack, then runs the C++ tests. JTAG TAP and SWD request bits are simulated;
+  no probe is involved.
+- `make coverage GCOV=gcov` writes first-party C/C++ line and branch summaries
+  to `build/coverage/report/project-coverage.md`.
+- `make pcb-check` validates the encoder/IMU concept BOM, signals, SVG, and
+  assumed regulator budget. The 21.4 mA / 0.0364 W values are calculations, not
+  measurements or KiCad ERC/DRC. See the
+  [reference board design](hardware/encoder-imu/README.md).
+- The MATLAB/Octave differential-drive source and QEMU/Renode exercise notes
+  are included. MATLAB/Simulink and native QEMU/Renode were not available here.
+  Gazebo-like and Isaac-like settings use the internal Python plant, not those
+  simulators.
 
 See [the learning map](docs/learning-map.md) for coverage and validation
 boundaries, and [hardware validation notes](docs/hardware-validation.md)

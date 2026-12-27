@@ -497,6 +497,20 @@ void test_firmware_storage_and_safety() {
          "power policy respects work, peripherals, wake sources, and idle time");
 }
 
+void test_linux_gpio_read_only_failure_boundary() {
+  LinuxGpioInput input;
+  std::string error;
+  expect(!input.request("/dev/portfolio-device-that-does-not-exist", 0U, error),
+         "GPIO input request never succeeds on an absent chip");
+  expect(!error.empty(), "GPIO input failure returns actionable error");
+  bool value = false;
+  error.clear();
+  expect(!input.read(value, error) && !error.empty(),
+         "GPIO read before a successful request reports an error");
+  input.close();
+  input.close();
+}
+
 }  // namespace
 
 int main() {
@@ -512,7 +526,8 @@ int main() {
       {"RTOS primitives", test_rtos_primitives},
       {"electronics and number systems", test_electronics_and_number_systems},
       {"CAN, USB, and DMA", test_can_usb_and_dma},
-      {"firmware storage and safety", test_firmware_storage_and_safety}};
+      {"firmware storage and safety", test_firmware_storage_and_safety},
+      {"Linux GPIO failure boundary", test_linux_gpio_read_only_failure_boundary}};
   int passed = 0;
   for (const auto &[name, test] : tests) {
     try {

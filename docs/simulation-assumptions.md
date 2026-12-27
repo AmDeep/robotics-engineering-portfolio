@@ -12,3 +12,60 @@ The position/velocity Kalman filter uses acceleration-noise standard deviation
 demonstration parameters, not fitted sensor characteristics. `scripts/
 analyze_fusion.py` computes RMSE against the simulator's ground truth. Results
 do not represent a physical sensor, robot, or production estimator.
+
+## Virtual-board profiles
+
+STM32F4, ESP32-S3, and ATmega328P profiles use representative nominal CPU
+frequencies, memory sizes, GPIO counts, ADC widths, timer widths, and supply
+rails. They are configuration fixtures, not exact part-number/BOM models. The
+virtual CPU checks register-width arithmetic and maps; it does not decode or
+execute the ARM, RISC-V, AVR, or Xtensa instruction streams.
+
+## Analog and motor scenario
+
+- The reference motor uses `R=2 Ω`, `Kt=Ke=0.02`, `J=0.001 kg·m²`,
+  `b=0.0005 N·m·s`, and a 12 V source. Inductance, saturation, gear backlash,
+  gearbox efficiency, friction deadband, current limits, heating, and contact
+  loads are omitted.
+- The reference sensor divider uses a 10 kΩ fixed resistor and a 10 kΩ,
+  B=3950 K thermistor nominal at 25 °C, driven by 3.3 V into a 12-bit ADC.
+- The 20 kHz PWM uses a 72 MHz timer clock, prescaler 71, and 50 timer counts.
+- BLE payload fragmentation assumes an ATT MTU of 48 bytes in the report;
+  radio airtime, interference, encryption, and connection scheduling are not
+  simulated.
+
+## Scheduling, power, and system models
+
+- The modeled interrupt example uses 12 entry, 24 masked/critical, and 8 higher
+  priority cycles at 168 MHz (44 cycles total). It is not a worst-case bound.
+- Power profiles use explicit assumed currents. They do not include regulator
+  efficiency, battery voltage sag, radio bursts, sensor startup, or
+  temperature-related leakage.
+- The Buildroot/Yocto example creates a small tar archive with metadata. It
+  does not contain a kernel, bootloader, libc, or package-manager output.
+- SD storage is a sparse sector array plus a tiny confined file dictionary; it
+  is not FAT, exFAT, ext4, or littlefs.
+- The ROS-like graph tests queue depth, loss, and backpressure only. It does not
+  reproduce DDS discovery, QoS negotiation, clocks, executor scheduling,
+  serialization, or network transport.
+
+## Mobile robot and sensor models
+
+- The differential-drive plant uses wheel speed response, damping, midpoint
+  integration, and no rigid-body contact/collision solver.
+- "Gazebo-like" and "Isaac-like" are labels for two internal timestep/friction
+  profiles, not tests of Gazebo or Isaac Sim.
+- LiDAR uses point obstacles and a ray corridor; camera uses a synthetic
+  green-pixel disk; IMU noise is Gaussian with a fixed seed; all are generated
+  values.
+- Occupancy mapping inserts scan-hit cells but does not perform a full inverse
+  sensor model, loop closure, map optimization, or multi-robot SLAM.
+- Domain randomization varies friction and top speed over fixed seeded ranges.
+  It demonstrates sensitivity, not a validated sim-to-real performance claim.
+
+## PCB load calculation
+
+The encoder/IMU reference board assumes 8 mA for an IMU, 10 mA for host logic,
+1.40 mA for both 4.7 kΩ I²C pull-ups asserted low, and 2 mA for a status LED.
+The sum is 21.40 mA. A linear 5 V to 3.3 V drop then dissipates 0.0364 W. These
+values are scenario inputs, not selected-part data or a thermal simulation.

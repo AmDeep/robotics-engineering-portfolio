@@ -1,0 +1,10 @@
+Net,Nodes,Direction,Nominal voltage,Notes
+VIN_5V,J1.1 U1.IN,Input,5 V,Protected logic input
+GND,J1.2 U1.GND U2.GND J2.2 J3.2 J4.2,Reference,0 V,Single signal ground plane
+VDD_3V3,U1.OUT U2.VDD J2.1 J3.1 J4.1,Power,3.3 V,150 mA regulator target
+I2C_SDA,U2.SDA J2.3 R1.1,Open drain,3.3 V,R1.2 to VDD_3V3
+I2C_SCL,U2.SCL J2.4 R2.1,Open drain,3.3 V,R2.2 to VDD_3V3
+ENC_L_A,J3.3 R3.1 U2.GPIO0,Input,0..3.3 V,Series resistor and optional pull-up
+ENC_L_B,J3.4 R4.1 U2.GPIO1,Input,0..3.3 V,Series resistor and optional pull-up
+ENC_R_A,J4.3 R5.1 U2.GPIO2,Input,0..3.3 V,Series resistor and optional pull-up
+ENC_R_B,J4.4 R6.1 U2.GPIO3,Input,0..3.3 V,Series resistor and optional pull-up
