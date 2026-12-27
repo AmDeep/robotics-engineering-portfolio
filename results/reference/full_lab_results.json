@@ -21,7 +21,18 @@
     "bootloader_health_failure_rolled_back": true,
     "bootloader_valid_image_activated": true,
     "build_recipes_validated": 2,
+    "cache_backing_memory_accesses": 2,
+    "cache_l1_hits": 2,
+    "cache_l1_misses": 3,
+    "cache_read_cycles": [
+      113,
+      1,
+      15,
+      113,
+      1
+    ],
     "can_arbitration_winner": "0x100",
+    "can_fd_64_byte_frame_us": 422.0,
     "dma_payload": "ROBOTICS",
     "eeprom_latest_record": "calibration-v2",
     "filesystem_config": "mode=safe",
@@ -51,12 +62,27 @@
     },
     "pwm_high_cycles_of_500": 300,
     "pwm_hz": 20000.0,
+    "rtos_deadlines_met": {
+      "logger": true,
+      "sensor": true
+    },
     "rtos_first_dispatches": [
       "sensor",
       "sensor",
       "sensor",
       "sensor"
     ],
+    "rtos_response_times_ticks": {
+      "logger": 4,
+      "sensor": 1
+    },
+    "rv32i_registers_x3_x5_x6": [
+      12,
+      12,
+      0
+    ],
+    "rv32i_simulated_cycles": 12,
+    "rv32i_steps_to_ebreak": 8,
     "sd_sector_roundtrip": true,
     "simulated_rootfs_paths": [
       "bin/robot-agent",
@@ -66,6 +92,12 @@
     "thermistor_temperature_c": 24.989,
     "tmp102_register": "0x1900",
     "uart_bytes_accepted": 3,
+    "uds_session": 1,
+    "uds_vin_response_hex": "62f190314847424834314a584d4e313039313836",
+    "vehicle_link_healthy_at_49_50_ms": [
+      true,
+      false
+    ],
     "watchdog_reset_injected": true,
     "wifi_delivery_after_retries": true
   },

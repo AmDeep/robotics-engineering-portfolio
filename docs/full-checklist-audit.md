@@ -29,10 +29,10 @@ checklists. A tested model is not the same as a device test. Status labels:
 | Digital electronics and logic design | AND/OR/XOR/NAND truth checks, bit masks and PWM RTL testbench; host/HDL tested. |
 | Analog electronics fundamentals | Voltage-divider, RC cutoff, thermistor beta equation; numeric tests run. No circuit was measured. |
 | Binary arithmetic and number systems | Fixed-width binary formatter, parity, register-field update; host-tested. |
-| CPU architecture and instruction sets | ARMv7-M, RV32I, and AArch64 assembly objects cross-assembled; virtual CPU tests check width, wrap, x0, and memory-fault semantics. No machine-code execution. |
-| Registers, memory maps and memory hierarchy | MMIO masks, address alignment, overlapping maps, SRAM/flash regions, wait states and fault paths simulated. No cache-coherency hardware test. |
+| CPU architecture and instruction sets | ARMv7-M, RV32I, and AArch64 assembly objects cross-assembled; a bounded RV32I subset executes arithmetic, branch, load/store, and EBREAK programs. No binary decoder or complete emulator. |
+| Registers, memory maps and memory hierarchy | MMIO masks, address alignment, overlapping maps, SRAM/flash regions, wait states, two-level LRU cache hits/misses/evictions, and fault paths simulated. No multicore cache-coherence test. |
 | ARM Cortex-M architecture | Cortex-M3 Thumb object cross-assembled; ARMv7-M virtual register/interrupt/memory model exercised. No MCU or QEMU run. |
-| RISC-V fundamentals | RV32I object cross-assembled; 32-bit wrap and hardwired x0 modeled/tested. No RISC-V emulator run. |
+| RISC-V fundamentals | RV32I object cross-assembled and a typed RV32I instruction subset runs arithmetic, branches, and mapped load/store code; wrap, x0, alignment, and instruction-budget failures are tested. No QEMU binary-emulator run. |
 | Interrupts, exceptions and DMA | ISR-style UART, virtual IRQ entry cycles, invalid memory exception count, DMA size/buffer checks; host-tested. No real vector or controller. |
 
 ## Microcontrollers and peripherals
@@ -64,13 +64,13 @@ checklists. A tested model is not the same as a device test. Status labels:
 
 | Checklist point | Current implementation and evidence |
 | --- | --- |
-| RTOS fundamentals | Deterministic scheduler, bounded queue, semaphores, mutex and interrupt timing model run. No actual RTOS kernel. |
+| RTOS fundamentals | Deterministic scheduler, bounded queue, semaphores, mutex, response-time analysis, and interrupt timing model run. No actual RTOS kernel. |
 | FreeRTOS and Zephyr | Integration sources compile against host mock API headers; behavior represented by the RTOS model. Official SDKs not used. |
 | Task scheduling and context switching | Fixed-priority, FIFO tie-break and configurable context-switch cost tested. No kernel context switch measurement. |
 | Semaphores, mutexes and queues | Counting semaphore, priority-inheritance mutex, bounded queues and C++ threaded producer/consumer test pass. |
 | Race conditions and deadlocks | Threaded queue test, wait-for-cycle detector and deadlock/no-runnable task cases exercised. No formal model checker. |
 | Interrupt latency and timing constraints | Entry/masking/priority cycle assumptions compute 0.261905 μs at 168 MHz; not a hardware latency measurement. |
-| Real-time scheduling and priority inversion | Inheritance model promotes a low-priority lock owner to waiting task priority; no WCET/response-time certification. |
+| Real-time scheduling and priority inversion | Inheritance model promotes a low-priority lock owner; fixed-priority response-time analysis tests deadline pass/miss cases. No measured WCET or certification. |
 
 ## Embedded Linux
 
@@ -88,9 +88,9 @@ checklists. A tested model is not the same as a device test. Status labels:
 | Checklist point | Current implementation and evidence |
 | --- | --- |
 | JTAG and SWD | JTAG TAP transitions and SWD request parity simulated; no physical probe or electrical signal. |
-| GDB and OpenOCD | GDB host breakpoint, argument, stack, and full-test smoke run; OpenOCD target session not available. |
+| GDB and OpenOCD | GDB host breakpoint, argument, stack, and full-test smoke run; an STM32F4/ST-Link OpenOCD starter config is included but not parsed or run against hardware. |
 | Logic analyzers and oscilloscopes | PWM/UART VCD and CSV traces generated and validated; no physical capture. |
-| Unit and integration testing | 13 C++ suites / 425 assertions, 40 Python tests, target mocks, CMake/Make, cryptographic, HDL and simulation checks pass. |
+| Unit and integration testing | 13 C++ suites / 425 assertions, 48 Python tests, target mocks, CMake/Make, cryptographic, dual-HDL and simulation checks pass. |
 | Hardware-in-the-loop testing | Software-in-loop scenarios execute plant/sensors/driver mocks at boundaries; no physical HIL. |
 | Static analysis and code coverage | Clang analyzer, unsafe-API subset, and gcov/llvm-cov line/branch reports run. Coverage is host source only. |
 | Power and performance profiling | Assumed load energy budget plus measured host FK benchmark; no embedded clock/current/energy instrument. |
@@ -99,22 +99,23 @@ checklists. A tested model is not the same as a device test. Status labels:
 
 | Checklist point | Current implementation and evidence |
 | --- | --- |
-| FPGA and HDL fundamentals | PWM RTL simulation checks 0%, 60%, 100%, and clamped over-range duty; no FPGA synthesis/board. |
+| FPGA and HDL fundamentals | Equivalent PWM implementations and testbenches in Verilog and VHDL pass Icarus and GHDL simulation at 0%, 60%, 100%, and clamped over-range duty; no FPGA synthesis/board. |
 | PCB design and hardware prototyping | Encoder/IMU carrier concept, netlist, BOM, SVG and structural budget check provided; no KiCad ERC/DRC, fab, or bring-up. |
 | Embedded security and secure boot | Ed25519 version/length/image authentication and A/B rollback simulated. No key provisioning, secure element or fuse configuration. |
 | Wireless protocols, IoT, BLE and Wi-Fi | Legacy BLE advertisement/MTU fragmentation and deterministic Wi-Fi loss/retry model tested; no radio or RF behavior. |
-| Automotive embedded systems and functional safety | Fault-response matrix for E-stop, stale data, current, temperature and watchdog is executable; no automotive standard or certification. |
+| Automotive embedded systems and functional safety | CAN-FD timing, a limited UDS diagnostic responder, communication timeout, and E-stop/current/temperature/watchdog fault cases are executable; no automotive standard or certification. |
 | Hardware-software co-design | PWM, motor plant, sensor model, control interface, timing trace and board budget are linked in one assumed scenario; no board validated. |
 | STM32CubeIDE, PlatformIO, ESP-IDF, KiCad, FreeRTOS, Zephyr | HAL/ESP-IDF/AVR mocks and PlatformIO-native source run; FreeRTOS/Zephyr API syntax mock passes. KiCad/official SDKs not run. |
 | QEMU, Renode, MATLAB and Simulink | Internal CPU/peripheral model and MATLAB reference source provided; native emulators and MATLAB/Simulink not run. |
 
 ## Direct answer
 
-The earlier revision did not apply or run every point. This revision provides
-an executable simulation, test, mock, source example, or configuration for each
-learning area where a software substitute is useful, and the CI runs those
-portable checks. Physical hardware, electrical measurements, official
-vendor-SDK builds, real ROS/Gazebo/Isaac execution, kernel-module loading,
-QEMU/Renode, MATLAB/Simulink, and KiCad ERC/DRC remain unverified. The models
+Every checklist topic now has a host-tested simulation, mock, source example,
+or configuration where a software substitute is useful; CI runs the portable
+tests, including both Verilog and VHDL PWM benches. Native OpenOCD, QEMU/Renode,
+MATLAB/Simulink, and KiCad ERC/DRC are represented by documented examples or
+internal models but were not run. Physical hardware, electrical measurements,
+official vendor-SDK builds, real ROS/Gazebo/Isaac execution, kernel-module
+loading, FPGA synthesis, and safety certification remain unverified. The models
 are educational approximations and must not be described as device validation
 or functional-safety certification.

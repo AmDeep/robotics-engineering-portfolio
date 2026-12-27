@@ -23,31 +23,45 @@ fixed seeds and profile assumptions listed in
 - Thermistor divider: ADC code `2048/4095`, estimated `24.989 °C`.
 - UART accepted 3/3 bytes with a modeled 115,200 vs 115,107 baud pair.
 - CAN ID `0x100` won arbitration against `0x220`.
+- A 64-byte CAN-FD BRS frame was estimated at `422 μs` with the assumed
+  500 kbit/s arbitration and 2 Mbit/s data rates.
+- The UDS `ReadDataByIdentifier (0x22)` example returned the fixture VIN; the
+  unsupported-DID path returned the expected negative-response form.
+- The vehicle-message watchdog permitted outputs at 49 ms and requested the
+  safe state at the 50 ms timeout boundary.
 - BLE ATT MTU 48 sent a 100-byte payload in `[45, 45, 10]` byte notifications.
 - Wi-Fi and loopback model delivered after deterministic retry patterns.
 - Timer interrupt assumption: 44 cycles at 168 MHz = `0.261905 μs`.
 - Power arithmetic: active/light/deep profile average `6.075 mA`; no battery or
   current measurement was used.
 - A/B update rejected an unhealthy candidate, then activated a valid version 2.
+- The typed RV32I subset executed eight instructions through EBREAK, preserved
+  `x0=0`, and loaded/stored `12` from its mapped SRAM fixture.
+- The two-level cache trace cost `[113, 1, 15, 113, 1]` cycles; it recorded two
+  L1 hits and two backing-memory accesses.
+- Fixed-priority response-time analysis calculated sensor `1/5` ticks and
+  logger `4/10` ticks with one tick of blocking; both met their assumed
+  deadlines, while an overloaded case was rejected.
 - The simulated Buildroot rootfs archive contained `bin/robot-agent` and a
   manifest; archive size was 306 bytes for this minimal payload.
 
 ## Test and coverage results
 
 - C++: 13 suites, 425 assertions.
-- Python virtual-target / robotics: 40 tests.
+- Python virtual-target / robotics: 48 tests.
 - AVR register, STM32 HAL, ESP-IDF and PlatformIO-native fixtures passed;
   FreeRTOS and Zephyr source syntax checks passed with mock headers.
 - AddressSanitizer and UndefinedBehaviorSanitizer passed on the host test suite.
 - GDB stopped at planar-arm FK, displayed both arguments and a stack, then the
   13 C++ suites completed normally.
 - Three assembly outputs were generated: ARMv7-M Thumb, RV32I, and AArch64.
-- PWM RTL simulation passed 0%, 60%, 100%, and clamped 120% cases.
+- Verilog and VHDL PWM RTL simulations passed 0%, 60%, 100%, and clamped 120%
+  cases.
 - Ed25519 accepted the signed image and rejected both image-byte and version
   changes.
 - Host line coverage: embedded C 94.76%, robotics 88.21%, electronics 83.33%,
   firmware 92.31%, protocol models 100%, Linux GPIO boundary 51.35%, and demo
-  75.76%. The total report includes test/application source; it is not
-  requirements coverage or hardware coverage.
+  75.76%. The C/C++ total includes test/application source; it excludes Python
+  line coverage and is not requirements coverage or hardware coverage.
 
 The exact JSON, CSV, and VCD are in [`results/reference/`](../results/reference/).

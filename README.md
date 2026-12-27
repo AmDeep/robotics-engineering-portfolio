@@ -36,7 +36,7 @@ Additional locally exercised checks:
 
 ```sh
 make arch-check          # ARMv7-M, RV32I, and AArch64 assembly with Clang
-make hdl-test            # Icarus Verilog simulation
+make hdl-test            # Icarus Verilog + GHDL VHDL simulations
 make secure-boot-test    # Ed25519 signing and tamper rejection with OpenSSL
 make static-analysis     # Clang static analyzer
 make sanitize            # AddressSanitizer and UndefinedBehaviorSanitizer
@@ -47,7 +47,7 @@ make coverage GCOV=gcov  # C/C++ line and branch report
 ```
 
 The optional checks require OpenSSL, Clang, Icarus Verilog (`iverilog`/`vvp`),
-GDB, and a compiler-matched coverage tool. The CI workflow runs the portable
+GHDL, GDB, and a compiler-matched coverage tool. The CI workflow runs the portable
 checks, mocks, debugger smoke, coverage, and sanitizers. Vendor SDKs are not
 required by the default build.
 
@@ -73,7 +73,7 @@ The exact floating-point arm, dynamics, odometry, planning, and control outputs
 are printed by `make demo`. The sensor-fusion metric is calculated from the
 checked-in CSV by `make analyze`; the deterministic generator and analysis
 script make the reported value reproducible. The latest host run passed all
-13 C++ suites / 425 assertions and 40 Python simulation tests. On the 101-sample trace, wheel-position RMSE
+13 C++ suites / 425 assertions and 48 Python simulation tests. On the 101-sample trace, wheel-position RMSE
 was 0.01335357 m and fused-position RMSE was 0.00389875 m, a 70.80% reduction
 for this seeded simulation.
 
@@ -116,8 +116,9 @@ barriers and atomicity to the target MCU and DMA/SMP architecture.
   parsers, DMA transfer state, dual-slot update/rollback, simulated flash and
   EEPROM wear leveling, a latched safety supervisor, and a wake-aware low-power
   policy.
-- Ed25519 version/length/image-signature verification, a synthesizable PWM counter with a
-  passing Verilog testbench, ARMv7-M/RV32I assembly objects, and source
+- Ed25519 version/length/image-signature verification, synthesizable PWM counters
+  with passing Verilog and VHDL testbenches, ARMv7-M/RV32I/AArch64 assembly
+  objects, and source
   examples for AVR, ESP-IDF, STM32 HAL, FreeRTOS, Zephyr, and a Linux kernel
   diagnostic module. See the audit for exactly what ran and what did not.
 - Run `build/portfolio_demo data/fusion_trace.csv --benchmark` after building
@@ -140,6 +141,11 @@ tests, and coverage.
 | Motor differential equation | 30.212 rad/s and 1.798 A after 1 s at 35% command |
 | Thermistor divider | ADC code 2048/4095; calculated 24.989 °C |
 | CAN arbitration | Stop frame ID `0x100` wins over `0x220` |
+| CAN-FD timing estimate | 64-byte BRS frame: 422 μs at assumed 500 kbit/s arbitration / 2 Mbit/s data |
+| UDS diagnostic subset | ReadDataByIdentifier `F190` returns the 17-byte example VIN; unsupported DID returns a negative response |
+| RV32I instruction exercise | 8 instructions execute to EBREAK; ADD/LW/SW return 12, x0 stays zero |
+| Two-level cache | Five reads cost 113, 1, 15, 113, 1 cycles with 2 L1 hits and 2 backing-memory accesses |
+| Fixed-priority response time | Sensor: 1/5 ticks; logger: 4/10 ticks with 1 tick blocking; both meet assumed deadlines |
 | A/B firmware update | Health-check failure rolls back; simulated v2 activates after a valid update |
 | RTOS scheduling | Sensor task precedes logger; mutex owner inherits priority 7 |
 | Modeled interrupt response | 44 cycles = 0.261905 μs at 168 MHz under stated assumptions |
@@ -148,9 +154,11 @@ tests, and coverage.
 | A* and domain randomization | 16 waypoints; 50 trials span 0.113409 m in final x |
 
 The virtual-board suite models register maps, ARM/RISC-V register semantics,
-memory wait states, GPIO, timers, ADC/DAC, I²C, UART, SPI storage, CAN, USB,
-DMA, flash/EEPROM, firmware rollback, low-power budgets, watchdogs, and faults.
-Its STM32F4, ESP32-S3, and ATmega328P profiles are assumptions, not MCU emulators.
+an explicitly limited RV32I instruction subset, two-level cache access timing,
+memory wait states, GPIO, timers, ADC/DAC, I²C, UART, SPI storage, CAN/CAN-FD,
+USB, UDS diagnostic requests, DMA, flash/EEPROM, firmware rollback, low-power
+budgets, watchdogs, and faults. Its STM32F4, ESP32-S3, and ATmega328P profiles
+are assumptions, not vendor MCU emulators.
 
 `make target-mocks` runs AVR register, STM32 HAL, ESP-IDF blink, and PlatformIO
 native fixtures using host mocks; it also syntax-checks FreeRTOS and Zephyr
@@ -158,7 +166,8 @@ sources against mock APIs. These catch integration mistakes but are not official
 vendor-SDK builds.
 
 The RTOS model tests fixed-priority dispatch, queues, semaphores, mutex priority
-inheritance, wait-for cycles, and assumed interrupt latency. The Linux model
+inheritance, wait-for cycles, assumed interrupt latency, and classic fixed-priority
+response-time bounds with deadline failure cases. The Linux model
 tests a character-device contract, module cleanup, filesystem recovery,
 loopback retries, Buildroot/Yocto metadata, and a tiny reproducible tar rootfs.
 It does not boot a kernel or native Buildroot/Yocto image.
@@ -168,6 +177,8 @@ It does not boot a kernel or native Buildroot/Yocto image.
 - `make debug-smoke GDB=gdb` breaks in host kinematics, prints arguments and a
   stack, then runs the C++ tests. JTAG TAP and SWD request bits are simulated;
   no probe is involved.
+- `targets/openocd/stm32f4_stlink.cfg` and its README provide a cautious OpenOCD
+  / GDB target recipe. OpenOCD was not installed or run against hardware.
 - `make coverage GCOV=gcov` writes first-party C/C++ line and branch summaries
   to `build/coverage/report/project-coverage.md`.
 - `make pcb-check` validates the encoder/IMU concept BOM, signals, SVG, and
@@ -178,6 +189,10 @@ It does not boot a kernel or native Buildroot/Yocto image.
   are included. MATLAB/Simulink and native QEMU/Renode were not available here.
   Gazebo-like and Isaac-like settings use the internal Python plant, not those
   simulators.
+- The encoder/IMU PCB concept, both RTL implementations, and software
+  simulations form a hardware-software co-design exercise. CAN-FD/UDS and
+  communication-timeout examples cover automotive messaging without claiming
+  standards compliance.
 
 See [the learning map](docs/learning-map.md) for coverage and validation
 boundaries, and [hardware validation notes](docs/hardware-validation.md)

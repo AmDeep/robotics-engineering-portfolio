@@ -38,6 +38,25 @@ execute the ARM, RISC-V, AVR, or Xtensa instruction streams.
 
 - The modeled interrupt example uses 12 entry, 24 masked/critical, and 8 higher
   priority cycles at 168 MHz (44 cycles total). It is not a worst-case bound.
+- The RV32I interpreter executes only typed ADD, ADDI, LUI, LW, SW, BEQ, and
+  EBREAK instructions. It uses 32-bit wraparound, hardwired x0, aligned
+  little-endian word addresses, one base cycle per instruction, and two
+  additional cycles per memory operation. It does not decode object-code bytes.
+- The cache example uses a 32-byte direct-mapped L1, a 64-byte two-way L2, LRU
+  replacement, and 1/3, 12/30, and 80 cycle hit/lookup/backing costs. It has no
+  writes, prefetch, cache invalidation, or multicore coherence.
+- Response-time analysis assumes independent periodic tasks, one unique static
+  priority per task, no release jitter, and the supplied blocking bound. It
+  excludes unmodeled interrupt and context-switch interference.
+- CAN-FD timing assumes 47 standard arbitration bits, CRC/ACK overhead in the
+  data phase, a 1.2 stuffing factor, 500 kbit/s arbitration, and 2 Mbit/s data.
+  The estimate is not a bit-accurate controller model.
+- The UDS responder implements only session control, ReadDataByIdentifier, and
+  tester-present for fixture DIDs. It does not implement security access,
+  transport segmentation, timing windows, OEM rules, or the full standard.
+- The communication watchdog assumes a 50 ms periodic-message timeout and
+  latches a request for safe outputs at the boundary. It is not a certified
+  vehicle safety controller.
 - Power profiles use explicit assumed currents. They do not include regulator
   efficiency, battery voltage sag, radio bursts, sensor startup, or
   temperature-related leakage.
@@ -48,6 +67,9 @@ execute the ARM, RISC-V, AVR, or Xtensa instruction streams.
 - The ROS-like graph tests queue depth, loss, and backpressure only. It does not
   reproduce DDS discovery, QoS negotiation, clocks, executor scheduling,
   serialization, or network transport.
+- Verilog and VHDL PWM testbenches use the same 50-cycle period and 0%, 60%,
+  100%, and 120% commands. Their passing simulation proves those test vectors
+  only; no synthesis timing or FPGA behavior is asserted.
 
 ## Mobile robot and sensor models
 

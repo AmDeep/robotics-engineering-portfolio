@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from collections import deque
+from math import ceil
 
 from .platform import SimulationError
 
@@ -173,3 +174,71 @@ def simulate_interrupt_latency(cpu_hz: int, entry_cycles: int,
         raise SimulationError("invalid latency assumptions")
     cycles = entry_cycles + critical_section_cycles + higher_priority_cycles
     return cycles * 1_000_000.0 / cpu_hz
+
+
+@dataclass(frozen=True)
+class PeriodicTask:
+    """Fixed-priority response-time analysis input, with larger priority first."""
+
+    name: str
+    priority: int
+    execution_ticks: int
+    period_ticks: int
+    deadline_ticks: int
+    blocking_ticks: int = 0
+
+
+@dataclass(frozen=True)
+class ResponseTimeResult:
+    name: str
+    response_ticks: int
+    deadline_ticks: int
+    converged: bool
+
+    @property
+    def schedulable(self) -> bool:
+        return self.converged and self.response_ticks <= self.deadline_ticks
+
+
+def fixed_priority_response_times(
+        tasks: list[PeriodicTask], max_iterations: int = 100
+        ) -> list[ResponseTimeResult]:
+    """Compute classic fixed-priority response-time bounds (no release jitter).
+
+    The model assumes independent periodic tasks, bounded blocking supplied by
+    the caller, preemptive fixed-priority dispatch, and no unmodeled interrupts.
+    It is an educational bound, not a target WCET measurement.
+    """
+    if max_iterations < 1 or not tasks:
+        raise SimulationError("response-time analysis needs tasks and iterations")
+    names: set[str] = set()
+    for task in tasks:
+        if (not task.name or task.name in names or task.priority < 0 or
+                task.execution_ticks < 1 or task.period_ticks < 1 or
+                task.deadline_ticks < 1 or task.blocking_ticks < 0):
+            raise SimulationError("invalid periodic task parameters")
+        names.add(task.name)
+    ordered = sorted(tasks, key=lambda task: task.priority, reverse=True)
+    if len({task.priority for task in ordered}) != len(ordered):
+        raise SimulationError("assign unique priorities for response-time analysis")
+
+    results: list[ResponseTimeResult] = []
+    for index, task in enumerate(ordered):
+        response = task.execution_ticks + task.blocking_ticks
+        converged = False
+        for _ in range(max_iterations):
+            interference = sum(
+                ceil(response / higher.period_ticks) * higher.execution_ticks
+                for higher in ordered[:index]
+            )
+            updated = task.execution_ticks + task.blocking_ticks + interference
+            if updated == response:
+                converged = True
+                break
+            response = updated
+            if response > task.deadline_ticks:
+                break
+        results.append(ResponseTimeResult(
+            task.name, response, task.deadline_ticks, converged
+        ))
+    return results

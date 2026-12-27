@@ -2,8 +2,9 @@ import unittest
 
 from sim.embedded.platform import SimulationError
 from sim.embedded.rtos import (
-    BoundedQueue, CountingSemaphore, FixedPriorityScheduler, PriorityMutex,
-    Task, TaskState, simulate_interrupt_latency, wait_for_cycle,
+    BoundedQueue, CountingSemaphore, FixedPriorityScheduler, PeriodicTask,
+    PriorityMutex, Task, TaskState, fixed_priority_response_times,
+    simulate_interrupt_latency, wait_for_cycle,
 )
 
 
@@ -52,6 +53,26 @@ class RTOSTests(unittest.TestCase):
         self.assertAlmostEqual(latency, 0.428571, places=5)
         with self.assertRaises(SimulationError):
             simulate_interrupt_latency(0, 1, 1)
+
+    def test_fixed_priority_response_time_and_deadline_miss(self):
+        tasks = [
+            PeriodicTask("sensor", 7, 1, 5, 5),
+            PeriodicTask("logger", 3, 2, 10, 10, blocking_ticks=1),
+        ]
+        results = fixed_priority_response_times(tasks)
+        self.assertEqual([item.response_ticks for item in results], [1, 4])
+        self.assertTrue(all(item.schedulable for item in results))
+
+        overloaded = fixed_priority_response_times([
+            PeriodicTask("fast", 8, 3, 4, 4),
+            PeriodicTask("slow", 2, 5, 6, 6),
+        ])
+        self.assertFalse(overloaded[1].schedulable)
+        self.assertGreater(overloaded[1].response_ticks, 6)
+        with self.assertRaises(SimulationError):
+            fixed_priority_response_times([
+                PeriodicTask("bad", 1, 0, 5, 5)
+            ])
 
 
 if __name__ == "__main__":

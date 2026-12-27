@@ -11,6 +11,7 @@ build:
 | PlatformIO native | `platformio/platformio.ini`, native ADC/PWM fixture | Fixture compiled/run with host compiler; PlatformIO package itself not invoked |
 | Cortex-M / RISC-V / AArch64 | `arch/armv7m/`, `arch/rv32i/`, `arch/aarch64/` | Cross-assembled with Clang; not emulated or run |
 | FreeRTOS / Zephyr | `rtos/freertos/`, `rtos/zephyr/` | Source syntax-checked against mock headers; scheduler behavior simulated separately |
+| OpenOCD / GDB | `openocd/stm32f4_stlink.cfg` | Starter SWD configuration and command recipe included; not parsed or run against a board |
 
 For a bare-metal C driver library cross-build when the ARM GNU Embedded
 toolchain is installed:

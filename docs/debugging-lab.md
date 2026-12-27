@@ -11,6 +11,13 @@ forward-kinematics function, prints arguments and a backtrace, then continues
 through the tests. This verifies a GDB workflow on the host, not a physical
 target or OpenOCD connection.
 
+## OpenOCD target recipe
+
+`targets/openocd/stm32f4_stlink.cfg` shows a typical ST-Link/SWD configuration.
+The target-side flow is documented in
+[`targets/openocd/README.md`](../targets/openocd/README.md). No probe was
+connected and the OpenOCD configuration was not executed here.
+
 ## Probe protocol models
 
 `sim.embedded.debug.JTAGTap` models the 16-state IEEE 1149.1 TAP transition

@@ -18,7 +18,7 @@ jobs:
       - name: Verify Ed25519 image signing
         run: python3 scripts/secure_boot_demo.py
       - name: Install architecture and HDL tools
-        run: sudo apt-get update && sudo apt-get install -y clang iverilog gdb
+        run: sudo apt-get update && sudo apt-get install -y clang iverilog ghdl gdb
       - name: Cross-assemble, simulate HDL, and analyze source
         run: make arch-check hdl-test static-analysis
       - name: Exercise GDB and collect coverage

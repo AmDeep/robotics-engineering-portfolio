@@ -17,6 +17,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from sim.embedded.debug import JTAGTap, swd_request_valid, swd_request
+from sim.embedded.automotive import (
+    CANFDFrame, CommunicationWatchdog, UDSEducationalNode, VirtualCANFDBus,
+)
+from sim.embedded.isa import RV32Instruction, RV32Interpreter
 from sim.embedded.linux import (
     BuildRecipe, LoopbackReliableTransport, VirtualFilesystem,
     VirtualGPIOCharacterDevice, VirtualKernelModule, build_simulated_rootfs,
@@ -27,12 +31,16 @@ from sim.embedded.platform import (
     VirtualI2CBus, VirtualTimer, VirtualUART, thermistor_celsius,
 )
 from sim.embedded.power import PowerManager, PowerProfile, Watchdog
+from sim.embedded.memory_hierarchy import (
+    MemoryHierarchy, SetAssociativeCache,
+)
 from sim.embedded.protocols import (
     CANFrame, VirtualCANBus,
 )
 from sim.embedded.protocols import uart_sample_bits, write_vcd
 from sim.embedded.rtos import (
-    FixedPriorityScheduler, Task, PriorityMutex, simulate_interrupt_latency,
+    FixedPriorityScheduler, PeriodicTask, Task, PriorityMutex,
+    fixed_priority_response_times, simulate_interrupt_latency,
 )
 from sim.embedded.storage import (
     DualSlotBootloader, VirtualFlash, VirtualSDCard, WearLevelledEEPROM,
@@ -87,6 +95,23 @@ def run(output_dir: Path) -> dict[str, object]:
     can_winner = can_bus.arbitrate([
         CANFrame(0x220, b"slow"), CANFrame(0x100, b"stop")
     ])
+    canfd_bus = VirtualCANFDBus(500_000, 2_000_000)
+    canfd_duration_us = canfd_bus.duration_us(
+        CANFDFrame(0x123, bytes(range(64)), bit_rate_switch=True)
+    )
+    uds = UDSEducationalNode({
+        0xF190: b"1HGBH41JXMN109186",
+        0xF40C: (3500).to_bytes(2, "big"),
+    })
+    uds_vin_response = uds.handle(b"\x22\xF1\x90")
+    if uds_vin_response is None:
+        raise RuntimeError("VIN read unexpectedly suppressed its diagnostic response")
+    vehicle_watchdog = CommunicationWatchdog(timeout_ms=50)
+    vehicle_watchdog.heartbeat(10)
+    vehicle_link_state = [
+        vehicle_watchdog.evaluate(59),
+        vehicle_watchdog.evaluate(60),
+    ]
     flash = VirtualFlash(4096, 256)
     flash.program(0, b"\xF0\x0F")
     flash.erase(0)
@@ -113,6 +138,22 @@ def run(output_dir: Path) -> dict[str, object]:
     isa_result = virtual_cpu.add(0, 1, 2)
     flash_access_cycles = virtual_cpu.access_memory(0x08000100)
     interrupt_entry_cycles = virtual_cpu.interrupt(5, "timer-update", 24)
+    rv32 = RV32Interpreter([
+        RV32Instruction("ADDI", rd=1, rs1=0, immediate=7),
+        RV32Instruction("ADDI", rd=2, rs1=0, immediate=5),
+        RV32Instruction("ADD", rd=3, rs1=1, rs2=2),
+        RV32Instruction("LUI", rd=4, immediate=0x20000),
+        RV32Instruction("SW", rs1=4, rs2=3),
+        RV32Instruction("LW", rd=5, rs1=4),
+        RV32Instruction("BEQ", rs1=5, rs2=3, immediate=8),
+        RV32Instruction("ADDI", rd=6, rs1=0, immediate=1),
+        RV32Instruction("EBREAK"),
+    ])
+    rv32_steps = rv32.run()
+    l1 = SetAssociativeCache(32, 2, 1, hit_cycles=1, miss_cycles=3)
+    l2 = SetAssociativeCache(64, 4, 2, hit_cycles=12, miss_cycles=30)
+    hierarchy = MemoryHierarchy(l1, l2, backing_memory_cycles=80)
+    cache_cycles = [hierarchy.read(address) for address in (0, 0, 32, 64, 64)]
 
     scheduler = FixedPriorityScheduler(context_switch_ticks=1)
     scheduler.add_task("sensor", 5, 4)
@@ -125,6 +166,10 @@ def run(output_dir: Path) -> dict[str, object]:
     inherited_priority = low_owner.run_priority
     mutex.release(low_owner)
     mutex.release(high_waiter)
+    response_times = fixed_priority_response_times([
+        PeriodicTask("sensor", 7, 1, 5, 5),
+        PeriodicTask("logger", 3, 2, 10, 10, blocking_ticks=1),
+    ])
     latency_us = simulate_interrupt_latency(168_000_000, 12, 24, 8)
 
     power = PowerManager(PowerProfile(45.0, 7.0, 0.25, 3.3))
@@ -234,6 +279,10 @@ def run(output_dir: Path) -> dict[str, object]:
             "sd_sector_roundtrip": sector_roundtrip,
             "dma_payload": bytes(dma_target).decode("ascii"),
             "can_arbitration_winner": f"0x{can_winner.identifier:03X}",
+            "can_fd_64_byte_frame_us": round(canfd_duration_us, 3),
+            "uds_vin_response_hex": uds_vin_response.hex(),
+            "uds_session": uds.session,
+            "vehicle_link_healthy_at_49_50_ms": vehicle_link_state,
             "flash_erase_count": flash.erase_counts[0],
             "eeprom_latest_record": journal.latest().payload.decode(),
             "bootloader_health_failure_rolled_back": firmware_rollback,
@@ -242,8 +291,23 @@ def run(output_dir: Path) -> dict[str, object]:
             "armv7m_virtual_add_result": isa_result,
             "flash_wait_cycles": flash_access_cycles,
             "modeled_timer_irq_entry_cycles": interrupt_entry_cycles,
+            "rv32i_steps_to_ebreak": rv32_steps,
+            "rv32i_registers_x3_x5_x6": [
+                rv32.registers[3], rv32.registers[5], rv32.registers[6]
+            ],
+            "rv32i_simulated_cycles": rv32.cycles,
+            "cache_read_cycles": cache_cycles,
+            "cache_l1_hits": l1.hits,
+            "cache_l1_misses": l1.misses,
+            "cache_backing_memory_accesses": hierarchy.backing_memory_accesses,
             "rtos_first_dispatches": schedule[:4],
             "mutex_inherited_priority": inherited_priority,
+            "rtos_response_times_ticks": {
+                result.name: result.response_ticks for result in response_times
+            },
+            "rtos_deadlines_met": {
+                result.name: result.schedulable for result in response_times
+            },
             "modeled_interrupt_latency_us": round(latency_us, 6),
             "power_average_current_ma": round(power.average_current_ma, 6),
             "watchdog_reset_injected": watchdog_reset,
