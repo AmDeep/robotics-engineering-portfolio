@@ -4,5 +4,6 @@
 *.a
 *.so
 *.csv.tmp
+*.plist
 __pycache__/
 .DS_Store

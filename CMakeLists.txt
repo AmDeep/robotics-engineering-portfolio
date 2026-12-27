@@ -8,12 +8,25 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Threads REQUIRED)
+option(PORTFOLIO_EMBEDDED_DRIVERS_ONLY
+       "Build only the portable C driver library for a bare-metal cross toolchain"
+       OFF)
 
 add_library(embedded_drivers STATIC src/embedded.c)
 target_include_directories(embedded_drivers PUBLIC include)
 
-add_library(robotics_core STATIC src/robotics.cpp)
+if(PORTFOLIO_EMBEDDED_DRIVERS_ONLY)
+  return()
+endif()
+
+find_package(Threads REQUIRED)
+
+add_library(robotics_core STATIC
+  src/robotics.cpp
+  src/electronics.cpp
+  src/firmware.cpp
+  src/protocols.cpp
+)
 target_include_directories(robotics_core PUBLIC include)
 
 add_library(linux_gpio STATIC src/linux_gpio.cpp)

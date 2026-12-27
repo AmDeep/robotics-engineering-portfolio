@@ -231,6 +231,10 @@ bool data_logger_append(data_logger_t *logger, uint32_t timestamp_ms,
                         int32_t temperature_millidegrees,
                         int32_t encoder_ticks) {
   if (logger == NULL || logger->write_sector == NULL) return false;
+  if (logger->next_sector == UINT32_MAX) {
+    ++logger->failed_writes;
+    return false;
+  }
   uint8_t sector[LOGGER_SECTOR_BYTES];
   if (!data_logger_encode_record(timestamp_ms, temperature_millidegrees,
                                  encoder_ticks, sector))

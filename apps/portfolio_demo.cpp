@@ -3,6 +3,7 @@
 #include "portfolio/robotics.hpp"
 
 #include <cmath>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -75,6 +76,25 @@ void run_optional_gpio(int argc, char **argv) {
             << " value=" << (value ? 1 : 0) << '\n';
 }
 
+void run_host_benchmark() {
+  constexpr std::size_t iterations = 1000000U;
+  const Arm2R arm;
+  double checksum = 0.0;
+  const auto start = std::chrono::steady_clock::now();
+  for (std::size_t i = 0; i < iterations; ++i) {
+    const double q1 = static_cast<double>(i) * 1e-6;
+    checksum += arm.forward(q1, 0.35).x;
+  }
+  const auto stop = std::chrono::steady_clock::now();
+  const double elapsed_s =
+      std::chrono::duration<double>(stop - start).count();
+  std::cout << std::setprecision(8) << "Host FK benchmark: " << iterations
+            << " iterations in " << elapsed_s << " s ("
+            << iterations / elapsed_s << " evaluations/s), checksum="
+            << checksum << '\n';
+  std::cout << "This host timing is not an MCU cycle or power measurement.\n";
+}
+
 }  // namespace
 
 int main(int argc, char **argv) {
@@ -141,6 +161,8 @@ int main(int argc, char **argv) {
     std::cout << "LED output register: 0x" << std::hex << gpio.odr << std::dec
               << "; fusion trace: " << csv_path << '\n';
     run_optional_gpio(argc, argv);
+    for (int i = 1; i < argc; ++i)
+      if (std::string(argv[i]) == "--benchmark") run_host_benchmark();
     return 0;
   } catch (const std::exception &exception) {
     std::cerr << "portfolio_demo: " << exception.what() << '\n';

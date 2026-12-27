@@ -17,7 +17,7 @@ physical robot.
 | Kalman filters and sensor fusion | Position/velocity filter: inertial acceleration prediction plus wheel-position update | Host-tested on deterministic synthetic trace |
 | MCU GPIO, ADC/I²C, timers/PWM, UART/interrupt buffers, SPI/SD block I/O | Seven C/C++ embedded labs in `src/` and `include/portfolio/`; TMP102 I²C callback, thermistor ADC conversion, H-bridge direction and UART baud divisor | Host-tested with register and device fixtures |
 | RTOS tasks, scheduling, semaphores/mutexes, latency | Fixed-priority schedule selection, bounded mutex/condition-variable queue, counting semaphore | Host-tested OS primitives; not FreeRTOS or Zephyr |
-| Embedded Linux, GPIO interfaces and cross-compilation | Linux GPIO v2 input adapter; Make/CMake build layout | Adapter source included; no board or cross-toolchain run |
+| Embedded Linux, GPIO interfaces and cross-compilation | Linux GPIO v2 input adapter; read-only kernel module; AArch64 and bare-metal toolchain files | Host fallback compiled; GPIO ioctl and kernel module branches not built; cross compilers/sysroots unavailable |
 | ROS 2 communication architecture | `ros2/robot_sensor_bridge` publishes `sensor_msgs/Imu` and `nav_msgs/Odometry` | Source included; ROS 2 not installed here |
 | URDF robot modeling | Two-link arm model in the ROS 2 package | Source included; not parsed by `check_urdf` here |
 | Gazebo and Isaac Sim | Gazebo world/model starter assets and Isaac scene script | Optional examples; simulator runtimes not installed or validated here |
@@ -27,7 +27,9 @@ physical robot.
 | Reinforcement learning | Seeded tabular Q-learning in a five-state navigation task | Host-tested; educational toy environment |
 | Simulation-to-real transfer | Validation checklist and hardware acceptance criteria | Documented; physical transfer not performed |
 | Hardware integration, debugging, safety and reliability | Bounds checks, CRC, corruption/failure cases, read-only GPIO adapter, hardware notes | Host-tested checks; no safety certification |
-| FPGA, secure boot, automotive standards and PCB fabrication | Not implemented in this portfolio | Future study areas; no compliance or fabrication claim |
+| FPGA and HDL | Parameterized PWM counter and testbench | Icarus simulation passed; no FPGA synthesis/board run |
+| Embedded security | Ed25519 signature check and dual-slot update model | Host-tested; no target secure element or production key provisioning |
+| Automotive standards, wireless stacks, safety certification, PCB fabrication | Not implemented as deployed systems | Future study areas; no compliance, radio, or fabrication claim |
 
 ## Suggested progression
 

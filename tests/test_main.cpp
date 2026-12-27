@@ -1,5 +1,8 @@
 #include "portfolio/embedded.h"
+#include "portfolio/electronics.hpp"
+#include "portfolio/firmware.hpp"
 #include "portfolio/linux_gpio.hpp"
+#include "portfolio/protocols.hpp"
 #include "portfolio/robotics.hpp"
 #include "portfolio/rtos.hpp"
 
@@ -328,6 +331,172 @@ void test_rtos_primitives() {
   expect(ok.load(), "producer and consumer exchange 500 ordered samples");
 }
 
+void test_electronics_and_number_systems() {
+  expect(evaluate_gate(LogicGate::and_gate, true, true),
+         "AND gate truth table");
+  expect(!evaluate_gate(LogicGate::or_gate, false, false),
+         "OR gate truth table");
+  expect(evaluate_gate(LogicGate::xor_gate, true, false),
+         "XOR gate truth table");
+  expect(!evaluate_gate(LogicGate::nand_gate, true, true),
+         "NAND gate truth table");
+  expect(update_register_field(0xAAU, 0x0FU, 0x05U) == 0xA5U,
+         "masked register write preserves unrelated bits");
+  expect(binary_string(0x2DU, 8U) == "00101101",
+         "binary formatter produces a fixed-width representation");
+  expect(has_even_parity(0b0011U) && !has_even_parity(0b0111U),
+         "even-parity checker handles even and odd populations");
+  near(divider_output_volts(3.3, 10000.0, 10000.0), 1.65, 1e-12,
+       "equal resistor divider produces half the input voltage");
+  near(rc_cutoff_hz(1000.0, 100e-9), 1591.5494309, 1e-6,
+       "RC filter cutoff uses SI units");
+  expect(dac_code_from_millivolts(1650U, 3300U, 12U) == 2048U,
+         "12-bit DAC maps half scale to midpoint code");
+  expect(dac_code_from_millivolts(5000U, 3300U, 12U) == 4095U,
+         "DAC code clamps above the reference voltage");
+}
+
+struct DmaCallbackState {
+  int calls{};
+  bool last_success{};
+};
+
+void record_dma_callback(bool success, void *context) {
+  auto *state = static_cast<DmaCallbackState *>(context);
+  ++state->calls;
+  state->last_success = success;
+}
+
+void test_can_usb_and_dma() {
+  const std::array<std::uint8_t, 3> payload{0x10U, 0x20U, 0x30U};
+  const auto standard = make_can_frame(0x123U, false, payload);
+  expect(standard && standard->identifier == 0x123U &&
+             standard->length == payload.size() &&
+             standard->data[2] == 0x30U,
+         "CAN frame preserves an 11-bit identifier and payload");
+  expect(!make_can_frame(0x800U, false, payload),
+         "CAN rejects identifiers outside standard frame range");
+  expect(make_can_frame(0x1FFFFFFFU, true, payload).has_value(),
+         "CAN accepts a valid 29-bit extended identifier");
+  const std::array<std::uint8_t, 9> oversized{};
+  expect(!make_can_frame(1U, false, oversized),
+         "classic CAN rejects payloads longer than eight bytes");
+
+  const std::array<std::uint8_t, 8> setup{
+      0x80U, 6U, 0x00U, 0x01U, 0x00U, 0x00U, 0x12U, 0x00U};
+  const auto packet = parse_usb_setup_packet(setup);
+  expect(packet && packet->request_type == 0x80U && packet->request == 6U &&
+             packet->value == 0x0100U && packet->length == 18U,
+         "USB setup parser decodes little-endian fields");
+  expect(!parse_usb_setup_packet(std::span<const std::uint8_t>(setup.data(), 7U)),
+         "USB setup parser rejects truncated packets");
+
+  const std::array<std::uint8_t, 4> source{1U, 2U, 3U, 4U};
+  std::array<std::uint8_t, 4> destination{};
+  DmaCallbackState callback{};
+  DmaTransferModel dma;
+  dma.set_completion_isr(record_dma_callback, &callback);
+  expect(dma.start(source, destination) && dma.state() == DmaState::active,
+         "DMA model starts a bounded transfer");
+  expect(!dma.start(source, destination) && dma.state() == DmaState::active,
+         "second DMA start does not disturb active transfer");
+  expect(dma.complete() && destination == source &&
+             dma.transferred_bytes() == source.size() &&
+             callback.calls == 1 && callback.last_success,
+         "DMA completion copies bytes and raises completion callback");
+  expect(!dma.start(source, std::span<std::uint8_t>(destination.data(), 2U)) &&
+             dma.state() == DmaState::error && callback.calls == 2 &&
+             !callback.last_success,
+         "DMA bounds failure reports error through callback");
+}
+
+void test_firmware_storage_and_safety() {
+  const std::vector<std::uint8_t> original{0xAAU, 0x55U};
+  const std::vector<std::uint8_t> candidate{0x10U, 0x20U, 0x30U, 0x40U};
+  const std::vector<std::uint8_t> signature{0xA1U, 0xB2U};
+  DualSlotUpdater updater(32U, 1U, original);
+  FirmwarePackage package{2U, candidate, crc32(candidate), signature};
+  const auto signed_bytes = firmware_signing_bytes(package.version, package.image);
+  expect(signed_bytes.size() == candidate.size() + 8U &&
+             signed_bytes[0] == 2U && signed_bytes[4] == candidate.size(),
+         "firmware signature input includes version and payload length");
+  const FirmwareSignatureVerifier verify =
+      [](std::uint32_t version, std::span<const std::uint8_t> image,
+         std::span<const std::uint8_t> provided_signature) {
+        return version == 2U && image.size() == 4U &&
+               provided_signature.size() == 2U &&
+               provided_signature[0] == 0xA1U;
+      };
+  expect(updater.stage(package, verify) == UpdateStatus::accepted &&
+             updater.has_pending_image(),
+         "dual-slot updater stages a signed, integrity-checked image");
+  expect(updater.stage(package, verify) == UpdateStatus::busy,
+         "dual-slot updater refuses overlapping transactions");
+  expect(updater.active_version() == 1U && updater.active_image() == original,
+         "staging never overwrites the running image");
+  expect(updater.finish_trial(false) == TrialResult::rolled_back &&
+             updater.active_version() == 1U &&
+             updater.active_image() == original,
+         "failed health check rolls back to the previous image");
+  FirmwarePackage corrupt = package;
+  corrupt.image_crc32 ^= 1U;
+  expect(updater.stage(corrupt, verify) == UpdateStatus::crc_mismatch,
+         "updater rejects corrupted image bytes");
+  expect(updater.stage(package, [](auto, auto, auto) { return false; }) ==
+             UpdateStatus::signature_rejected,
+         "updater rejects invalid signatures");
+  FirmwarePackage downgrade = package;
+  downgrade.version = 1U;
+  expect(updater.stage(downgrade, verify) == UpdateStatus::downgrade,
+         "updater prevents version rollback");
+  expect(updater.stage(package, verify) == UpdateStatus::accepted &&
+             updater.finish_trial(true) == TrialResult::activated &&
+             updater.active_version() == 2U &&
+             updater.active_image() == candidate,
+         "healthy trial commits the new image atomically");
+
+  FlashEmulator flash(64U, 16U);
+  const std::array<std::uint8_t, 2> programmed{0xF0U, 0x0FU};
+  const std::array<std::uint8_t, 1> illegal_rewrite{0xFFU};
+  expect(flash.program(0U, programmed), "flash programs erased bytes");
+  expect(!flash.program(0U, illegal_rewrite),
+         "flash rejects zero-to-one writes without erase");
+  expect(flash.erase_page(0U) && flash.erase_count(0U) == 1U &&
+             flash.read(0U, 2U)[0] == 0xFFU,
+         "flash page erase restores erased value and counts wear");
+  expect(!flash.program(63U, programmed), "flash rejects writes past capacity");
+
+  EepromJournal<4> journal;
+  for (std::uint32_t value = 0; value < 8U; ++value) journal.write(value);
+  const auto wear = journal.wear_counts();
+  expect(journal.latest() == 7U && wear == std::array<std::size_t, 4>{2, 2, 2, 2},
+         "EEPROM journal recovers latest value with evenly rotated writes");
+
+  SafetySupervisor safety;
+  expect(safety.update(25.0, true, false) == SafetyState::normal,
+         "safety supervisor starts in normal state");
+  expect(safety.update(61.0, true, false) == SafetyState::warning &&
+             safety.update(57.0, true, false) == SafetyState::warning &&
+             safety.update(54.0, true, false) == SafetyState::normal,
+         "temperature warning uses hysteresis");
+  expect(safety.update(20.0, false, false) == SafetyState::fault_latched &&
+             safety.update(20.0, true, false) == SafetyState::fault_latched,
+         "sensor fault remains latched until operator reset");
+  expect(!safety.reset(false, true, 20.0, true) &&
+             safety.reset(true, true, 20.0, true),
+         "fault reset requires operator confirmation and healthy inputs");
+  expect(safety.update(20.0, true, true) == SafetyState::emergency_stop &&
+             !safety.reset(true, false, 20.0, true) &&
+             safety.reset(true, true, 20.0, true),
+         "emergency stop remains latched until released and reset");
+  expect(choose_power_mode(true, false, true, 100000U) == PowerMode::active &&
+             choose_power_mode(false, true, true, 100000U) == PowerMode::active &&
+             choose_power_mode(false, false, false, 100000U) == PowerMode::active &&
+             choose_power_mode(false, false, true, 5000U) == PowerMode::light_sleep &&
+             choose_power_mode(false, false, true, 50000U) == PowerMode::deep_sleep,
+         "power policy respects work, peripherals, wake sources, and idle time");
+}
+
 }  // namespace
 
 int main() {
@@ -340,7 +509,10 @@ int main() {
       {"reinforcement learning", test_reinforcement_learning},
       {"embedded drivers", test_embedded_drivers},
       {"sector data logger", test_sector_logger},
-      {"RTOS primitives", test_rtos_primitives}};
+      {"RTOS primitives", test_rtos_primitives},
+      {"electronics and number systems", test_electronics_and_number_systems},
+      {"CAN, USB, and DMA", test_can_usb_and_dma},
+      {"firmware storage and safety", test_firmware_storage_and_safety}};
   int passed = 0;
   for (const auto &[name, test] : tests) {
     try {
